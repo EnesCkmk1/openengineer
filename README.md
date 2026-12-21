@@ -1,8 +1,55 @@
 # OpenEngineer
 
+[![CI](https://github.com/EnesCkmk1/openengineer/actions/workflows/ci.yml/badge.svg)](https://github.com/EnesCkmk1/openengineer/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 OpenEngineer is a local tool that lets an AI agent change a repository in an isolated git worktree, run the project's checks, and report what actually happened. It does not merge, push, or deploy.
 
-## What it does
+The pass or fail you see comes from your project's own test, lint, typecheck, and build commands, not from the model's description of its work. A model review is stored next to the checks and cannot turn a failed check into a pass. Edits happen in a separate worktree on a new branch, so the files in your checkout are not touched.
+
+![Task page in the dashboard with the plan, usage, and step list for the session-app fix](docs/images/dashboard-task.png)
+
+## Quickstart
+
+This runs the bundled example end to end without a model API key. You need Node.js 22, Git, and Docker for PostgreSQL.
+
+```bash
+git clone https://github.com/EnesCkmk1/openengineer
+cd openengineer
+npm install
+cp .env.example .env
+docker compose up -d
+npm run db:generate
+npm run db:migrate
+npm run examples:init
+
+OPENENGINEER_SANDBOX=process \
+OPENENGINEER_ALLOW_PROCESS_SANDBOX=true \
+OPENENGINEER_MODEL_PROVIDER=scripted \
+OPENENGINEER_SCRIPTED_FILE=./evals/fixtures/session-bugfix.json \
+npm run cli -- run "Fix the bug where expired sessions are accepted." --repo .openengineer/session-app
+```
+
+The last command replays a recorded fix for the bug in `examples/session-app`, then runs that project's real tests and lint against the result. The scripted provider is a test double, not a model, and the process sandbox is not a security boundary. To let a real model do the work, configure a provider as described in [Setup](#setup). [Example](#example) walks through the output.
+
+## How it works
+
+```mermaid
+stateDiagram-v2
+  direction LR
+  [*] --> queued
+  queued --> inspecting
+  inspecting --> planning
+  planning --> implementing
+  implementing --> testing
+  testing --> repairing: required check failed
+  repairing --> testing
+  testing --> verifying
+  verifying --> completed
+  verifying --> failed
+```
+
+Any active state can also end in `failed` or `cancelled`, and a task pauses in `awaiting_approval` when it needs an answer or approval for a command.
 
 1. Registers a local git repository and detects its Node package manager, scripts, and test runner.
 2. Turns a natural-language task into a structured plan. It pauses when a critical fact is missing.
@@ -11,8 +58,6 @@ OpenEngineer is a local tool that lets an AI agent change a repository in an iso
 5. Runs detected test, lint, typecheck, and build commands. Failures go back to the agent until the repair limit, budget, or a hard error stops the run.
 6. Verifies the result independently. A model review is stored as supplementary evidence and cannot override a failed check.
 7. Writes a report with the diff, check results, token accounting, duration, and sandbox mode.
-
-Task states are `queued`, `inspecting`, `planning`, `implementing`, `testing`, `repairing`, `verifying`, `completed`, `failed`, `cancelled`, and `awaiting_approval`.
 
 ## Example
 
@@ -28,23 +73,9 @@ export function isSessionValid(session, now) {
 
 `expiresAt` is an exclusive deadline. The tests already require a session to be valid only while `now` is before that instant, so `npm test` fails until the comparison is fixed.
 
-After [setup](#setup), copy the fixture into its own git repository and give OpenEngineer the task:
+`npm run examples:init` copies the fixture into its own git repository at `.openengineer/session-app`. The [Quickstart](#quickstart) then runs the task with the scripted provider, which performs the change below. It does not read the repository and decide the fix. With a model provider and the Docker image from [Setup](#setup), the same task without the environment overrides is:
 
 ```bash
-npm run examples:init
-
-npm run cli -- run "Fix the bug where expired sessions are accepted." --repo .openengineer/session-app
-```
-
-That needs a configured model provider and the Docker image from the setup section. To replay this one edit without a model key, use the scripted fixture. It performs the change below. It does not read the repository and decide the fix, and the process sandbox is not a security boundary:
-
-```bash
-npm run examples:init
-
-OPENENGINEER_SANDBOX=process \
-OPENENGINEER_ALLOW_PROCESS_SANDBOX=true \
-OPENENGINEER_MODEL_PROVIDER=scripted \
-OPENENGINEER_SCRIPTED_FILE=./evals/fixtures/session-bugfix.json \
 npm run cli -- run "Fix the bug where expired sessions are accepted." --repo .openengineer/session-app
 ```
 
@@ -97,7 +128,9 @@ The diff is one line in the worktree:
 
 `.openengineer/session-app` still contains `<=`. The fix is only on branch `openengineer/<taskId>`. Nothing is merged.
 
-The same task in the dashboard shows the step list, this diff, and the verification section. A model review is stored under the checks and cannot change a failed one to passed.
+The same task in the dashboard shows the step list, this diff, and the verification section. A model review is stored under the checks and cannot change a failed one to passed. The acceptance criteria stay inconclusive because no check is bound to them.
+
+![Verification section and diff for the session-app task in the dashboard](docs/images/dashboard-verification.png)
 
 ## Requirements
 
@@ -165,7 +198,7 @@ npm start
 
 `npm start` serves the API and, when `packages/web/dist` exists, the dashboard.
 
-The session-app walkthrough, including the command that runs without a model key, is in [Example](#example).
+The command that runs without a model key is in [Quickstart](#quickstart), and the session-app walkthrough is in [Example](#example).
 
 ## CLI
 
