@@ -63,12 +63,15 @@ program
       repositoryId: repository.id,
       instruction,
       title: taskTitle(instruction),
-      budget: resolveBudget({
-        maxRepairAttempts: options.maxRepairs,
-        maxToolCalls: options.maxToolCalls,
-        maxDurationMs: options.timeoutMs,
-        commandTimeoutMs: options.commandTimeoutMs,
-      }),
+      budget: resolveBudget(
+        {
+          maxRepairAttempts: options.maxRepairs,
+          maxToolCalls: options.maxToolCalls,
+          maxDurationMs: options.timeoutMs,
+          commandTimeoutMs: options.commandTimeoutMs,
+        },
+        overridden.budget,
+      ),
     });
     process.stdout.write(`task ${task.id} queued\n`);
     await runTask(

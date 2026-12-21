@@ -121,6 +121,50 @@ describe('API', () => {
     expect(await readFile(path.join(repo, 'src/session.js'), 'utf8')).toContain('<=');
     await app.close();
   });
+
+  it('uses the configured budget for new tasks and lets the request override it', async () => {
+    const repo = await tempRepo();
+    const configured = loadConfig({
+      DATABASE_URL: process.env.DATABASE_URL,
+      OPENENGINEER_SANDBOX: 'process',
+      OPENENGINEER_ALLOW_PROCESS_SANDBOX: 'true',
+      OPENENGINEER_MODEL_PROVIDER: 'scripted',
+      OPENENGINEER_REPO_ROOTS: os.tmpdir(),
+      OPENENGINEER_MAX_REPAIR_ATTEMPTS: '1',
+      OPENENGINEER_COMMAND_TIMEOUT_MS: '60000',
+    });
+    const app = await buildServer({
+      store,
+      config: { ...configured, worktreeRoot: worktrees },
+      logger: false,
+      modelFactory: () => new ScriptedModel(program),
+    });
+    const repository = (await app.inject({ method: 'POST', url: '/api/repositories', payload: { path: repo } })).json();
+
+    const fromConfig = await app.inject({
+      method: 'POST',
+      url: '/api/tasks',
+      payload: { repositoryId: repository.id, instruction: 'Fix the bug where expired sessions are accepted.' },
+    });
+    const overridden = await app.inject({
+      method: 'POST',
+      url: '/api/tasks',
+      payload: {
+        repositoryId: repository.id,
+        instruction: 'Fix the bug where expired sessions are accepted.',
+        budget: { maxRepairAttempts: 2 },
+      },
+    });
+    await pendingRuns();
+
+    const first = await store.getTask(fromConfig.json().id);
+    expect(first?.budget.maxRepairAttempts).toBe(1);
+    expect(first?.budget.commandTimeoutMs).toBe(60_000);
+    const second = await store.getTask(overridden.json().id);
+    expect(second?.budget.maxRepairAttempts).toBe(2);
+    expect(second?.budget.commandTimeoutMs).toBe(60_000);
+    await app.close();
+  });
 });
 
 async function tempRepo(): Promise<string> {
