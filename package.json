@@ -31,6 +31,7 @@
     "test": "vitest run",
     "db:generate": "prisma generate --schema packages/db/prisma/schema.prisma",
     "db:migrate": "prisma migrate deploy --schema packages/db/prisma/schema.prisma",
+    "db:migrate:test": "tsx scripts/migrate-test-db.ts",
     "db:dev": "prisma migrate dev --schema packages/db/prisma/schema.prisma",
     "examples:init": "tsx scripts/init-example.ts"
   },
