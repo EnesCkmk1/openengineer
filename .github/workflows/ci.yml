@@ -4,9 +4,17 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 jobs:
   verify:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     services:
       postgres:
         image: postgres:16
@@ -45,5 +53,4 @@ jobs:
         run: docker pull node:22-bookworm-slim
       - run: npm test
       - run: npm run build
-      - run: npm run build -w @openengineer/web
       - run: npm run eval
