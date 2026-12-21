@@ -142,7 +142,7 @@ export async function buildServer(options: ServerOptions): Promise<FastifyInstan
       repositoryId: repository.id,
       instruction: body.instruction,
       title: taskTitle(body.instruction),
-      budget: resolveBudget(body.budget),
+      budget: resolveBudget(body.budget, config.budget),
     });
     startRun(app, options, task.id, modelFactory);
     return reply.status(201).send(presentTask(task));

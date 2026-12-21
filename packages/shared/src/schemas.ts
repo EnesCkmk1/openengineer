@@ -24,8 +24,8 @@ export const DEFAULT_BUDGET: Budget = {
   commandTimeoutMs: 120_000,
 };
 
-export function resolveBudget(override?: Partial<Budget>): Budget {
-  return BudgetSchema.parse({ ...DEFAULT_BUDGET, ...stripUndefined(override ?? {}) });
+export function resolveBudget(override?: Partial<Budget>, base: Budget = DEFAULT_BUDGET): Budget {
+  return BudgetSchema.parse({ ...base, ...stripUndefined(override ?? {}) });
 }
 
 function stripUndefined<T extends Record<string, unknown>>(value: T): Partial<T> {

@@ -56,4 +56,12 @@ describe('budget', () => {
     expect(resolveBudget({ maxRepairAttempts: 1 }).maxToolCalls).toBe(40);
     expect(() => resolveBudget({ maxRepairAttempts: 99 })).toThrow();
   });
+
+  it('applies overrides on top of a configured base', () => {
+    const base = resolveBudget({ maxRepairAttempts: 0, commandTimeoutMs: 5_000 });
+    const budget = resolveBudget({ maxToolCalls: 10, commandTimeoutMs: undefined }, base);
+    expect(budget.maxRepairAttempts).toBe(0);
+    expect(budget.commandTimeoutMs).toBe(5_000);
+    expect(budget.maxToolCalls).toBe(10);
+  });
 });
