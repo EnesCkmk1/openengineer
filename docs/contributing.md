@@ -4,7 +4,7 @@ OpenEngineer is an MVP with a small surface. Changes should keep the runner, the
 
 ## Setup
 
-Follow the README through `npm run db:migrate` and `npm test`. Use a branch. Do not commit `.env` or provider keys.
+Follow the README through `npm run db:migrate`, `npm run db:migrate:test`, and `npm test`. Use a branch. Do not commit `.env` or provider keys.
 
 ## Pull requests
 

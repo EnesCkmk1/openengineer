@@ -201,13 +201,16 @@ There is no `openengineer eval` command. The evaluation suite is `npm run eval`.
 ## Tests
 
 ```bash
+npm run db:migrate:test
 npm run typecheck
 npm run lint
 npm test
 npm run eval
 ```
 
-Integration tests use `postgresql://openengineer:openengineer@127.0.0.1:5432/openengineer_test` and ignore `DATABASE_URL`, so they do not wipe a development database. Create that database before `npm test`.
+Integration tests use `postgresql://openengineer:openengineer@127.0.0.1:5432/openengineer_test` and ignore `DATABASE_URL`, so they do not wipe a development database. `npm run db:migrate:test` creates that database if it is missing and applies the migrations. Run it again after pulling a new migration. The `openengineer` role needs permission to create databases, which the `docker compose` setup has.
+
+The Docker sandbox tests are skipped when Docker or the `node:22-bookworm-slim` image is not available.
 
 ## Layout
 

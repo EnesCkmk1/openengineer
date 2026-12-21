@@ -35,10 +35,7 @@ jobs:
       - run: npm ci
       - run: npm run db:generate
       - run: npm run db:migrate
-      - name: Create test database
-        run: PGPASSWORD=openengineer psql -h localhost -U openengineer -d openengineer -c "CREATE DATABASE openengineer_test OWNER openengineer;" || true
-      - name: Migrate test database
-        run: DATABASE_URL=postgresql://openengineer:openengineer@localhost:5432/openengineer_test npm run db:migrate
+      - run: npm run db:migrate:test
       - run: npm run typecheck
       - run: npm run lint
       - name: Pull the command sandbox image
